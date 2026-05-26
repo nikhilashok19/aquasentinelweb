@@ -1,0 +1,868 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Aqua Sentinel - Smart Water Management</title>
+  
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  
+  <!-- Google Fonts for Modern UI Feel -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;700&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  
+  <!-- Chart.js CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  
+  <!-- Three.js CDN for 3D Visuals -->
+  <script src="https://cdn.jsdelivr.net/npm/three@0.145.0/build/three.min.js"></script>
+  
+  <!-- Firebase Compat App and Database SDKs -->
+  <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
+
+  <!-- Tailwind Configuration for Custom Eco-Tech Theme Elements -->
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace'],
+          },
+          boxShadow: {
+            'neon-blue': '0 0 15px rgba(6, 182, 212, 0.4)',
+            'neon-emerald': '0 0 15px rgba(16, 185, 129, 0.4)',
+            'neon-rose': '0 0 15px rgba(244, 63, 94, 0.4)',
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    /* CSS Animations for alerts */
+    @keyframes pulse-ring {
+      0% { transform: scale(0.95); opacity: 0.8; }
+      50% { transform: scale(1.1); opacity: 0.4; }
+      100% { transform: scale(1.3); opacity: 0; }
+    }
+    
+    .pulse-glow-green {
+      animation: pulse-ring 2s cubic-bezier(0.215, 0.610, 0.355, 1) infinite;
+      box-shadow: 0 0 0 12px rgba(16, 185, 129, 0.2);
+    }
+    
+    .pulse-glow-red {
+      animation: pulse-ring 1s cubic-bezier(0.215, 0.610, 0.355, 1) infinite;
+      box-shadow: 0 0 0 12px rgba(244, 63, 94, 0.4);
+    }
+
+    /* Seamless Horizontal Footer Scroller */
+    @keyframes marquee {
+      0% { transform: translateX(0%); }
+      100% { transform: translateX(-50%); }
+    }
+    .animate-marquee {
+      display: flex;
+      width: max-content;
+      animation: marquee 35s linear infinite;
+    }
+    .animate-marquee:hover {
+      animation-play-state: paused;
+    }
+  </style>
+</head>
+<body class="bg-[#0b0f19] text-slate-100 font-sans min-h-screen flex flex-col justify-between overflow-x-hidden">
+
+  <!-- TOP BRAND BAR -->
+  <header class="border-b border-slate-800/80 bg-slate-900/50 backdrop-blur-md sticky top-0 z-50 px-4 lg:px-8 py-4">
+    <div class="max-w-7xl mx-auto flex flex-col sm:flex-row justify-between items-center gap-4">
+      
+      <!-- Logo Title -->
+      <div class="flex items-center gap-3">
+        <div class="relative flex h-3.5 w-3.5">
+          <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-cyan-400 opacity-75"></span>
+          <span class="relative inline-flex rounded-full h-3.5 w-3.5 bg-cyan-500"></span>
+        </div>
+        <div>
+          <h1 class="text-xl lg:text-2xl font-black text-white tracking-tight">
+            Aqua Sentinel: <span class="text-cyan-400 font-normal">A Smart Water Management Solution</span>
+          </h1>
+        </div>
+      </div>
+
+      <!-- Live Connection State Badge -->
+      <div id="connectionState" class="flex items-center gap-2 bg-slate-950/60 py-1.5 px-3 rounded-full border border-slate-800">
+        <span class="w-2 h-2 rounded-full bg-amber-500" id="connectionDot"></span>
+        <span class="text-xs font-mono font-bold text-slate-400" id="connectionText">CONNECTING TO DATABASE...</span>
+      </div>
+
+    </div>
+  </header>
+
+  <main class="max-w-7xl w-full mx-auto p-4 lg:p-8 space-y-6 flex-grow">
+
+    <!-- 1. HERO SECTION WITH 3D HOOK & TICKERS -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+      
+      <!-- 3D Landing Page Hook (7 Cols) -->
+      <div class="lg:col-span-7 bg-gradient-to-br from-slate-900 to-slate-950 rounded-2xl border border-slate-800 flex flex-col md:flex-row justify-between items-center p-6 relative overflow-hidden">
+        <!-- Text details -->
+        <div class="z-10 max-w-sm">
+          <span class="inline-flex items-center gap-2 bg-cyan-500/10 px-3 py-1 rounded-full text-xs text-cyan-400 mb-4 border border-cyan-500/20 font-mono font-bold">
+            LIVE WATER FLOW TELEMETRY
+          </span>
+          <h2 class="text-2xl font-black text-white leading-tight">
+            Real-Time Flow Mapping
+          </h2>
+          <p class="text-xs text-slate-400 mt-2">
+            This interactive 3D visualization of water velocity.
+          </p>
+        </div>
+
+        <!-- 3D WebGL Canvas Container -->
+        <div class="relative w-48 h-48 md:w-56 md:h-56 mt-4 md:mt-0 flex items-center justify-center">
+          <div id="threeContainer" class="absolute inset-0 w-full h-full cursor-pointer"></div>
+        </div>
+      </div>
+
+      <!-- Real-Time Pakistan Scarcity Live Tracker (5 Cols) -->
+      <div class="lg:col-span-5 bg-gradient-to-br from-slate-900 via-slate-950 to-slate-900 p-6 rounded-2xl border border-slate-800/80 flex flex-col justify-between shadow-xl">
+        <div>
+          <span class="text-xs font-black text-rose-400 tracking-wider font-mono uppercase block">CRITICAL IMPACT (PAKISTAN)</span>
+          <h3 class="text-lg font-bold text-slate-100 mt-1">Water Scarcity Metric Tracker</h3>
+          <p class="text-xs text-slate-400">Estimated resource losses</p>
+        </div>
+
+        <div class="space-y-4 my-4">
+          <div>
+            <div class="flex justify-between text-xs text-slate-500 mb-0.5">
+              <span>National Water Deficit</span>
+              <span class="text-rose-400 font-mono font-bold">~18 Trillion L/Yr</span>
+            </div>
+            <div class="text-2xl lg:text-3xl font-black font-mono text-rose-500 flex items-baseline gap-1">
+              <span id="pkrWastage">0</span> <span class="text-xs font-normal text-slate-400">Liters Lost</span>
+            </div>
+          </div>
+
+          <div>
+            <div class="flex justify-between text-xs text-slate-500 mb-0.5">
+              <span>Healthcare Burdens (Waterborne Illness)</span>
+              <span class="text-amber-500 font-mono font-bold">~360B PKR/Yr</span>
+            </div>
+            <div class="text-2xl lg:text-3xl font-black font-mono text-amber-400 flex items-baseline gap-1">
+              <span id="pkrCost">0</span> <span class="text-xs font-normal text-slate-400">PKR Cost</span>
+            </div>
+          </div>
+        </div>
+
+        <p class="text-[10px] text-slate-500 leading-none">
+          *Real-time counter averages verified through PCRWR scientific indexes.
+        </p>
+      </div>
+    </div>
+
+
+    <!-- 2. DIAGNOSTICS, PUMP CONTROLLER, & POTABILITY -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+      
+      <!-- Diagnostic System Radar (5 Cols) -->
+      <div class="lg:col-span-5 bg-slate-900/40 border border-slate-800/80 rounded-2xl p-6 flex flex-col justify-between items-center text-center">
+        <h4 class="text-xs font-bold tracking-wider text-slate-400 font-mono uppercase">Pipeline Status</h4>
+        
+        <!-- Animated Concentric Glow Rings -->
+        <div class="relative w-40 h-40 my-4 flex items-center justify-center">
+          <div id="statusRing1" class="absolute inset-0 rounded-full bg-slate-800/50 transition-all duration-500"></div>
+          <div id="statusRing2" class="absolute inset-3.5 rounded-full bg-slate-950 border border-slate-800 flex flex-col justify-center items-center z-10">
+            <!-- Icon changed by JS -->
+            <svg id="statusIcon" class="w-12 h-12 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1"></path>
+            </svg>
+            <span id="statusPctText" class="text-xs font-extrabold text-slate-500 font-mono uppercase tracking-wider mt-1.5">INITIALIZING</span>
+          </div>
+        </div>
+
+        <div class="w-full">
+          <div id="leakBanner" class="bg-slate-950 text-slate-400 border border-slate-800 px-4 py-1.5 rounded-xl text-xs font-bold flex items-center justify-center gap-2">
+            WAITING FOR TELEMETRY STREAM...
+          </div>
+          <div class="text-[10px] text-slate-500 mt-2 font-mono flex justify-between px-2">
+            <span>LAST KNOWN LEAK TIMELINE:</span>
+            <span id="lblLeakTimestamp" class="text-slate-300 font-bold">N/A</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Emergency Shutoff Switch (4 Cols) -->
+      <div class="lg:col-span-4 bg-slate-900/40 border border-slate-800/80 rounded-2xl p-6 flex flex-col justify-between">
+        <div>
+          <div class="flex justify-between items-start">
+            <h4 class="text-xs font-bold tracking-wider text-slate-400 font-mono uppercase">Pump Control Switch</h4>
+            <span id="lblPumpIndicator" class="text-[10px] font-mono font-bold bg-slate-800 text-slate-400 px-2 py-0.5 rounded uppercase">
+              STANDBY
+            </span>
+          </div>
+          <p class="text-xs text-slate-400 mt-2">
+          </p>
+        </div>
+
+        <!-- Toggle Switch -->
+        <div class="my-4 flex flex-col items-center justify-center">
+          <button id="btnPumpToggle" onclick="togglePumpState()" class="relative inline-flex h-14 w-28 items-center rounded-full bg-slate-950 border-2 border-slate-800 p-1 transition-all duration-300">
+            <span id="pumpSlider" class="absolute left-1 flex h-10 w-10 items-center justify-center rounded-full bg-slate-800 text-slate-400 transform transition-transform duration-300">
+              <svg id="pumpIcon" class="w-6 h-6 animate-spin" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path>
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
+              </svg>
+            </span>
+          </button>
+          <span id="lblPumpActionText" class="text-[10px] font-bold text-slate-400 font-mono mt-2 uppercase tracking-widest">
+            INITIALIZING GATEWAY
+          </span>
+        </div>
+
+        <div class="bg-slate-950/40 p-2.5 rounded-xl border border-slate-800/80 text-center text-[9px] text-slate-500 font-mono">
+          MANUAL TOGGLE CONTROLS THE PUMP
+        </div>
+      </div>
+
+      <!-- Potability Assessment Badge (3 Cols) -->
+      <div id="potabilityCard" class="lg:col-span-3 bg-slate-900/40 border border-slate-800 rounded-2xl p-6 flex flex-col justify-between transition-all duration-500">
+        <div>
+          <h4 class="text-xs font-bold tracking-wider text-slate-400 font-mono uppercase">Potability Assessment</h4>
+          <p class="text-[11px] text-slate-400 mt-1">
+            Assessed status of water from model trained on a Neural Network
+          </p>
+        </div>
+
+        <div class="my-4 text-center">
+          <span class="text-[9px] text-slate-500 font-mono block tracking-widest mb-1 uppercase">RTDB INDEX</span>
+          <div id="potabilityBadge" class="text-lg font-black text-slate-500 bg-slate-950 py-3.5 px-3 rounded-xl border border-slate-800 uppercase transition-all duration-500 tracking-wide">
+            PENDING LOAD
+          </div>
+        </div>
+
+        <p class="text-[10px] text-slate-500 text-center bg-slate-950/30 py-1.5 rounded-lg font-mono">
+          Realtime Water Analysis
+        </p>
+      </div>
+
+    </div>
+
+
+    <!-- 3. WATER QUALITY TELEMETRY SCALE GRID -->
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+      
+      <!-- pH Level Card -->
+      <div class="bg-slate-900/40 border border-slate-800/80 rounded-2xl p-5">
+        <div class="flex justify-between items-center mb-3">
+          <span class="text-xs font-mono font-bold text-slate-400 uppercase tracking-widest">pH Scale</span>
+          <span id="phVal" class="text-lg font-mono font-black text-cyan-400">--</span>
+        </div>
+        <!-- Linear progress scale bar -->
+        <div class="w-full bg-slate-950 h-2.5 rounded-full overflow-hidden relative border border-slate-800/80">
+          <div id="phIndicator" class="bg-slate-800 h-full rounded-full transition-all duration-500" style="width: 0%;"></div>
+        </div>
+        <div class="flex justify-between text-[9px] text-slate-500 mt-2 font-mono">
+          <span>0 (ACIDIC)</span>
+          <span class="text-emerald-500">6.5 - 8.5 (IDEAL)</span>
+          <span>14 (ALKALINE)</span>
+        </div>
+      </div>
+
+      <!-- TDS Card -->
+      <div class="bg-slate-900/40 border border-slate-800/80 rounded-2xl p-5">
+        <div class="flex justify-between items-center mb-3">
+          <span class="text-xs font-mono font-bold text-slate-400 uppercase tracking-widest">TDS (Minerals)</span>
+          <span id="tdsVal" class="text-lg font-mono font-black text-cyan-400">--</span>
+        </div>
+        <div class="w-full bg-slate-950 h-2.5 rounded-full overflow-hidden relative border border-slate-800/80">
+          <div id="tdsIndicator" class="bg-slate-800 h-full rounded-full transition-all duration-500" style="width: 0%;"></div>
+        </div>
+        <div class="flex justify-between text-[9px] text-slate-500 mt-2 font-mono">
+          <span>0 PPM</span>
+          <span class="text-emerald-500">UNDER 300 PPM (EXCELLENT)</span>
+          <span>1000 PPM</span>
+        </div>
+      </div>
+
+      <!-- Turbidity Card -->
+      <div class="bg-slate-900/40 border border-slate-800/80 rounded-2xl p-5">
+        <div class="flex justify-between items-center mb-3">
+          <span class="text-xs font-mono font-bold text-slate-400 uppercase tracking-widest">Turbidity (Clarity)</span>
+          <span id="turbidityVal" class="text-lg font-mono font-black text-cyan-400">--</span>
+        </div>
+        <div class="w-full bg-slate-950 h-2.5 rounded-full overflow-hidden relative border border-slate-800/80">
+          <div id="turbidityIndicator" class="bg-slate-800 h-full rounded-full transition-all duration-500" style="width: 0%;"></div>
+        </div>
+        <div class="flex justify-between text-[9px] text-slate-500 mt-2 font-mono">
+          <span>0 NTU (CLEAR)</span>
+          <span class="text-emerald-500">UNDER 5 NTU (DRINKABLE)</span>
+          <span>25 NTU</span>
+        </div>
+      </div>
+
+    </div>
+
+
+    <!-- 4. SENSOR VOLUMETRIC METRICS GRID -->
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+      
+      <!-- Flow Sensor 1 -->
+      <div class="bg-slate-900/40 border border-slate-800/80 rounded-xl p-4 flex flex-col justify-between hover:border-slate-700 transition-all">
+        <div class="flex justify-between items-center text-slate-400 text-xs font-mono">
+          <span>Inflow (Flow 1)</span>
+          <span class="w-1.5 h-1.5 rounded-full bg-cyan-400"></span>
+        </div>
+        <div class="my-2.5">
+          <span id="lblFlow1" class="text-xl lg:text-2xl font-black font-mono text-white">--</span>
+          <span class="text-xs text-slate-400 font-mono ml-0.5">L/min</span>
+        </div>
+      </div>
+
+      <!-- Flow Sensor 2 -->
+      <div class="bg-slate-900/40 border border-slate-800/80 rounded-xl p-4 flex flex-col justify-between hover:border-slate-700 transition-all">
+        <div class="flex justify-between items-center text-slate-400 text-xs font-mono">
+          <span>Outflow (Flow 2)</span>
+          <span class="w-1.5 h-1.5 rounded-full bg-purple-500"></span>
+        </div>
+        <div class="my-2.5">
+          <span id="lblFlow2" class="text-xl lg:text-2xl font-black font-mono text-white">--</span>
+          <span class="text-xs text-slate-400 font-mono ml-0.5">L/min</span>
+        </div>
+      </div>
+
+      <!-- Total Volume -->
+      <div class="bg-slate-900/40 border border-slate-800/80 rounded-xl p-4 flex flex-col justify-between hover:border-slate-700 transition-all">
+        <div class="flex justify-between items-center text-slate-400 text-xs font-mono">
+          <span>Total Volume</span>
+          <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+        </div>
+        <div class="my-2.5">
+          <span id="lblTotalVolume" class="text-xl lg:text-2xl font-black font-mono text-white">--</span>
+          <span class="text-xs text-slate-400 font-mono ml-0.5">Liters</span>
+        </div>
+      </div>
+
+      <!-- Total Leaked -->
+      <div id="leakCard" class="bg-slate-900/40 border border-slate-800/80 rounded-xl p-4 flex flex-col justify-between hover:border-slate-700 transition-all">
+        <div class="flex justify-between items-center text-slate-400 text-xs font-mono">
+          <span>Cumulative Loss</span>
+          <span id="lossDot" class="w-1.5 h-1.5 rounded-full bg-slate-500 animate-pulse"></span>
+        </div>
+        <div class="my-2.5">
+          <span id="lblTotalLeaked" class="text-xl lg:text-2xl font-black font-mono text-white">--</span>
+          <span class="text-xs text-slate-400 font-mono ml-0.5">Liters</span>
+        </div>
+      </div>
+
+    </div>
+
+
+    <!-- 5. PRESSURE DIFFERENTIAL DIAGRAMS -->
+    <div class="bg-slate-900/40 border border-slate-800/80 rounded-2xl p-6">
+      <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 mb-6">
+        <div>
+          <h3 class="text-base font-bold text-white">Volumetric Flow Pressure Trends</h3>
+          <p class="text-xs text-slate-500">Inflow patterns contrasted against downstream distribution exits.</p>
+        </div>
+        <div class="flex items-center gap-4 text-[11px] font-mono">
+          <div class="flex items-center gap-1.5">
+            <span class="inline-block w-2.5 h-1 bg-cyan-400 rounded-sm"></span>
+            <span class="text-slate-400">Flow 1</span>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <span class="inline-block w-2.5 h-1 bg-purple-500 rounded-sm"></span>
+            <span class="text-slate-400">Flow 2</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Render Canvas -->
+      <div class="relative h-64 md:h-72 w-full">
+        <canvas id="analyticsChart"></canvas>
+      </div>
+    </div>
+
+  </main>
+
+
+  <!-- FOOTER & GLOBAL SCROLLING INSIGHT TICKER -->
+  <footer class="mt-auto border-t border-slate-800 bg-slate-950 w-full overflow-hidden">
+    
+    <!-- CSS Scrolling Marquee -->
+    <div class="bg-slate-900 py-2 border-b border-slate-800 relative select-none">
+      <div class="animate-marquee whitespace-nowrap flex gap-12 text-xs font-medium text-slate-400 font-mono">
+        <span>💧 LOSS STATS: Globally, over 45 Billion Liters of water are lost daily due to structural pipeline leaks.</span>
+        <span>⚡ EFFICIENCY: Smart grids can restrict leak loss volume by up to 50% through rapid automated pressure diagnostics.</span>
+        <span>🧪 SANITATION ALERT: Over 80% of diseases across developing regions stem directly from unmanaged sewage contamination.</span>
+        <span>🔧 VALVE SHUTOFF: Integrated actuators and edge shutoffs mitigate extensive high-pressure main bursts instantly.</span>
+        <span>💧 LOSS STATS: Globally, over 45 Billion Liters of water are lost daily due to structural pipeline leaks.</span>
+        <span>⚡ EFFICIENCY: Smart grids can restrict leak loss volume by up to 50% through rapid automated pressure diagnostics.</span>
+        <span>🧪 SANITATION ALERT: Over 80% of diseases across developing regions stem directly from unmanaged sewage contamination.</span>
+        <span>🔧 VALVE SHUTOFF: Integrated actuators and edge shutoffs mitigate extensive high-pressure main bursts instantly.</span>
+      </div>
+    </div>
+
+    <!-- Legal copyright banner -->
+    <div class="max-w-7xl mx-auto px-6 py-4 flex flex-col sm:flex-row justify-between items-center gap-3 text-slate-600 text-[10px] font-mono">
+      <div>
+        <span>© 2026 Aqua Sentinel. All Rights Reserved.</span>
+      </div>
+      <div class="flex gap-4">
+        <span>Open House and Project Exhibition 2026</span>
+        <span>•</span>
+        <span>Live Hardware Insights</span>
+      </div>
+    </div>
+  </footer>
+
+
+  <!-- SCRIPT LOGIC (FIREBASE CONNECTION & 3D DRAW ENGINE) -->
+  <script>
+    // ==========================================
+    // 1. FIREBASE CONFIGURATION OBJECT [1]
+    // ==========================================
+    const firebaseConfig = {
+    apiKey: "AIzaSyBwUYAEA9MCPlPRKmd5k97qOYK8GLNEePg",
+    authDomain: "aqua-sentinel-90685.firebaseapp.com",
+    databaseURL: "https://aqua-sentinel-90685-default-rtdb.firebaseio.com",
+    projectId: "aqua-sentinel-90685",
+    storageBucket: "aqua-sentinel-90685.firebasestorage.app",
+    messagingSenderId: "119210705634",
+    appId: "1:119210705634:web:4d9752476172cc6e0e14bb",
+    measurementId: "G-VJ46F8MH2R"
+  };
+
+    let firebaseDb = null;
+    let isConnected = false;
+
+    // Local model mapping directly to your exact paths
+    const systemState = {
+      flow_sensor_1: 0,
+      flow_sensor_2: 0,
+      leak_status: false,
+      leak_timestamp: "N/A",
+      ph: 0,
+      potability: 1,
+      pump: true,
+      tds: 0,
+      total_leaked: 0,
+      total_volume: 0,
+      turbidity: 0
+    };
+
+    // ==========================================
+    // 2. INITIALIZE THREE.JS 3D WATER HOOK
+    // ==========================================
+    let renderer, scene, camera, liquidMesh;
+    const canvasContainer = document.getElementById('threeContainer');
+
+    function init3DHook() {
+      const width = canvasContainer.clientWidth;
+      const height = canvasContainer.clientHeight;
+
+      scene = new THREE.Scene();
+      camera = new THREE.PerspectiveCamera(45, width / height, 0.1, 100);
+      camera.position.z = 4.5;
+
+      renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+      renderer.setSize(width, height);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      canvasContainer.appendChild(renderer.domElement);
+
+      // Create animated wireframe icosahedron (represents water droplet)
+      const geometry = new THREE.IcosahedronGeometry(1.4, 4);
+      
+      // Store reference coordinates for vertex deformation animation
+      geometry.userData = {
+        originalPositions: geometry.attributes.position.clone()
+      };
+
+      const material = new THREE.MeshBasicMaterial({
+        color: 0x06b6d4, // Cyan
+        wireframe: true,
+        transparent: true,
+        opacity: 0.75
+      });
+
+      liquidMesh = new THREE.Mesh(geometry, material);
+      scene.add(liquidMesh);
+
+      // Simple light setup
+      const ambientLight = new THREE.AmbientLight(0xffffff, 0.8);
+      scene.add(ambientLight);
+
+      // Animate liquid wave pulses inside geometry
+      animate3D();
+      
+      window.addEventListener('resize', () => {
+        if (!canvasContainer) return;
+        const w = canvasContainer.clientWidth;
+        const h = canvasContainer.clientHeight;
+        camera.aspect = w / h;
+        camera.updateProjectionMatrix();
+        renderer.setSize(w, h);
+      });
+    }
+
+    function animate3D() {
+  requestAnimationFrame(animate3D);
+
+  // 1. Map rotation speed to Flow 1 (Inlet flow)
+  // If flow is 0 or pump is shut down, spin very slowly.
+  const flowVelocity = systemState.flow_sensor_1 > 0 ? (systemState.flow_sensor_1 * 0.00015) : 0.0002;
+  const time = performance.now() * (flowVelocity + 0.001);
+
+  // 2. Slow down or speed up rotation based on flow
+  liquidMesh.rotation.y += flowVelocity + 0.002;
+  liquidMesh.rotation.x += (flowVelocity + 0.001) * 0.5;
+
+  // 3. Dynamically change color and wave amplitude based on Leak Status
+  const material = liquidMesh.material;
+  let waveIntensity = 0.08; // Normal wave distortion
+
+  if (systemState.leak_status) {
+    // If there is a leak, turn the 3D mesh glowing red and make it distort aggressively
+    material.color.setHex(0xf43f5e); // Rose / Red
+    waveIntensity = 0.22; // High distortion
+  } else {
+    // Nominal state: Glowing Cyan
+    material.color.setHex(0x06b6d4); // Cyan
+    waveIntensity = 0.08;
+  }
+
+  // Deform sphere geometry vertices dynamically
+  const geometry = liquidMesh.geometry;
+  const positionAttribute = geometry.attributes.position;
+  const originalPositions = geometry.userData.originalPositions;
+
+  for (let i = 0; i < positionAttribute.count; i++) {
+    const vx = originalPositions.getX(i);
+    const vy = originalPositions.getY(i);
+    const vz = originalPositions.getZ(i);
+
+    // Sine wave calculations driven by wave intensity
+    const wave = Math.sin(vx * 3 + time * 3) * Math.cos(vy * 3 + time * 2) * waveIntensity;
+    const multiplier = 1 + wave;
+
+    positionAttribute.setXYZ(i, vx * multiplier, vy * multiplier, vz * multiplier);
+  }
+  
+  positionAttribute.needsUpdate = true;
+  renderer.render(scene, camera);
+}
+
+
+    // ==========================================
+    // 3. FIREBASE CONNECTOR [1]
+    // ==========================================
+    function connectFirebase() {
+      const connDot = document.getElementById('connectionDot');
+      const connText = document.getElementById('connectionText');
+
+      if (firebaseConfig.apiKey === "YOUR_API_KEY_HERE" || !firebaseConfig.databaseURL) {
+        console.warn("⚠️ Firebase configs missing. Waiting for user setup...");
+        connDot.className = "w-2.5 h-2.5 rounded-full bg-rose-500 animate-pulse";
+        connText.textContent = "FIREBASE CONFIG NEEDED";
+        return;
+      }
+
+      try {
+        firebase.initializeApp(firebaseConfig);
+        firebaseDb = firebase.database();
+        isConnected = true;
+        
+        connDot.className = "w-2.5 h-2.5 rounded-full bg-emerald-500";
+        connText.textContent = "LIVE SYSTEM ONLINE";
+        console.log("🟢 Firebase initialized and online.");
+        
+        hookRealtimeReadings();
+      } catch (e) {
+        console.error("❌ Database Connection Interrupted:", e);
+        connDot.className = "w-2.5 h-2.5 rounded-full bg-rose-500";
+        connText.textContent = "DATABASE OFFLINE";
+      }
+    }
+
+
+    // ==========================================
+    // 4. LISTEN FOR REAL-TIME DATABASE STREAM
+    // ==========================================
+    function hookRealtimeReadings() {
+      if (!firebaseDb) return;
+
+      // Single real-time listener to optimize reads [1]
+      firebaseDb.ref('sensors').on('value', (snapshot) => {
+        const val = snapshot.val();
+        if (val) {
+          systemState.flow_sensor_1 = val.flow_sensor_1 !== undefined && val.flow_sensor_1 !== null ? parseFloat(val.flow_sensor_1) : 0;
+          systemState.flow_sensor_2 = val.flow_sensor_2 !== undefined && val.flow_sensor_2 !== null ? parseFloat(val.flow_sensor_2) : 0;
+          systemState.leak_status = val.leak_status === true || val.leak_status === "true" || val.leak_status === 1;
+          systemState.leak_timestamp = val.leak_timestamp || "N/A";
+          
+          // STRICT VALUE OVERWRITE LOGIC TO PREVENT JS COALESCING NULLS TO PREVIOUS OR DEFAULT VALUES
+          systemState.ph = val.ph !== undefined && val.ph !== null ? parseFloat(val.ph) : 0;
+          systemState.tds = val.tds !== undefined && val.tds !== null ? parseFloat(val.tds) : 0;
+          systemState.turbidity = val.turbidity !== undefined && val.turbidity !== null ? parseFloat(val.turbidity) : 0;
+          
+          // Direct assignment based on firebase potability
+          systemState.potability = val.potability !== undefined && val.potability !== null ? parseInt(val.potability) : 0;
+          
+          systemState.pump = val.pump === true || val.pump === "true" || val.pump === 1;
+          systemState.total_leaked = val.total_leaked !== undefined && val.total_leaked !== null ? parseFloat(val.total_leaked) : 0;
+          systemState.total_volume = val.total_volume !== undefined && val.total_volume !== null ? parseFloat(val.total_volume) : 0;
+
+          // Render updates
+          updateDOM();
+          
+          const now = new Date();
+          const timestamp = now.getHours().toString().padStart(2,'0') + ":" + 
+                            now.getMinutes().toString().padStart(2,'0') + ":" + 
+                            now.getSeconds().toString().padStart(2,'0');
+          appendChartData(timestamp, systemState.flow_sensor_1, systemState.flow_sensor_2);
+        }
+      });
+    }
+
+
+    // ==========================================
+    // 5. EMERGENCY TOGGLE (WRITE INTERACTIVE)
+    // ==========================================
+    function togglePumpState() {
+      if (!isConnected || !firebaseDb) {
+        alert("Action Unresolved: Firebase configuration missing.");
+        return;
+      }
+      
+      const nextState = !systemState.pump;
+      firebaseDb.ref('sensors/pump').set(nextState)
+        .then(() => console.log("🟢 Pump status synchronized to:", nextState))
+        .catch(err => console.error("❌ DB write failed:", err));
+    }
+
+
+    // ==========================================
+    // 6. DOM RENDER MECHANICS
+    // ==========================================
+    function updateDOM() {
+      // Flow metrics
+      document.getElementById('lblFlow1').textContent = systemState.flow_sensor_1.toFixed(2);
+      document.getElementById('lblFlow2').textContent = systemState.flow_sensor_2.toFixed(2);
+      document.getElementById('lblTotalVolume').textContent = systemState.total_volume.toLocaleString(undefined, {minimumFractionDigits: 1, maximumFractionDigits: 1});
+      document.getElementById('lblTotalLeaked').textContent = systemState.total_leaked.toLocaleString(undefined, {minimumFractionDigits: 1, maximumFractionDigits: 1});
+
+      // Water telemetry parameters
+      document.getElementById('phVal').textContent = systemState.ph.toFixed(1);
+      document.getElementById('tdsVal').textContent = systemState.tds.toFixed(0) + " ppm";
+      document.getElementById('turbidityVal').textContent = systemState.turbidity.toFixed(1) + " NTU";
+
+      // Linear scale mapping
+      const phPercentage = Math.min(Math.max((systemState.ph / 14) * 100, 0), 100);
+      document.getElementById('phIndicator').style.width = phPercentage + "%";
+      if (systemState.ph >= 6.5 && systemState.ph <= 8.5) {
+        document.getElementById('phIndicator').className = "bg-emerald-400 h-full rounded-full transition-all duration-500";
+      } else {
+        document.getElementById('phIndicator').className = "bg-rose-500 h-full rounded-full transition-all duration-500";
+      }
+
+      const tdsPercentage = Math.min(Math.max((systemState.tds / 1000) * 100, 0), 100);
+      document.getElementById('tdsIndicator').style.width = tdsPercentage + "%";
+      if (systemState.tds <= 300) {
+        document.getElementById('tdsIndicator').className = "bg-emerald-400 h-full rounded-full transition-all duration-500";
+      } else if (systemState.tds <= 600) {
+        document.getElementById('tdsIndicator').className = "bg-amber-400 h-full rounded-full transition-all duration-500";
+      } else {
+        document.getElementById('tdsIndicator').className = "bg-rose-500 h-full rounded-full transition-all duration-500";
+      }
+
+      const turbidityPercentage = Math.min(Math.max((systemState.turbidity / 25) * 100, 0), 100);
+      document.getElementById('turbidityIndicator').style.width = turbidityPercentage + "%";
+      if (systemState.turbidity <= 5.0) {
+        document.getElementById('turbidityIndicator').className = "bg-emerald-400 h-full rounded-full transition-all duration-500";
+      } else {
+        document.getElementById('turbidityIndicator').className = "bg-rose-500 h-full rounded-full transition-all duration-500";
+      }
+
+      // Potability mapping
+      const potabilityCard = document.getElementById('potabilityCard');
+      const potabilityBadge = document.getElementById('potabilityBadge');
+      if (systemState.potability === 1) {
+        potabilityCard.className = "lg:col-span-3 bg-gradient-to-br from-emerald-500/15 to-emerald-950/20 border-2 border-emerald-500/30 rounded-2xl p-6 flex flex-col justify-between transition-all duration-500 shadow-neon-emerald";
+        potabilityBadge.className = "text-sm font-black text-emerald-400 tracking-wider bg-emerald-500/20 py-3 px-3 rounded-xl border border-emerald-400/30 uppercase tracking-wide transition-all duration-500";
+        potabilityBadge.textContent = "SAFE / DRINKABLE";
+      } else {
+        potabilityCard.className = "lg:col-span-3 bg-gradient-to-br from-rose-500/15 to-rose-950/20 border-2 border-rose-500/30 rounded-2xl p-6 flex flex-col justify-between transition-all duration-500 shadow-neon-rose";
+        potabilityBadge.className = "text-sm font-black text-rose-400 tracking-wider bg-rose-500/20 py-3 px-3 rounded-xl border border-rose-400/30 animate-pulse uppercase tracking-wide transition-all duration-500";
+        potabilityBadge.textContent = "UNSAFE / CONTAMINATED";
+      }
+
+      // Valve Controller UI updating
+      const slider = document.getElementById('pumpSlider');
+      const pumpBtn = document.getElementById('btnPumpToggle');
+      const indicator = document.getElementById('lblPumpIndicator');
+      const actionText = document.getElementById('lblPumpActionText');
+      const pumpIcon = document.getElementById('pumpIcon');
+
+      if (systemState.pump) {
+        slider.style.transform = "translateX(0px)";
+        slider.className = "absolute left-1 flex h-10 w-10 items-center justify-center rounded-full bg-emerald-500 text-slate-950 shadow-neon-emerald transform transition-transform duration-300";
+        pumpBtn.className = "relative inline-flex h-14 w-28 items-center rounded-full bg-slate-950 border border-slate-850 p-1 transition-all duration-300";
+        indicator.textContent = "RUNNING";
+        indicator.className = "text-[9px] font-mono font-bold bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 px-2 py-0.5 rounded uppercase";
+        actionText.textContent = "SLIDE TO SHUT DOWN PUMP";
+        pumpIcon.classList.add('animate-spin');
+      } else {
+        slider.style.transform = "translateX(52px)";
+        slider.className = "absolute left-1 flex h-10 w-10 items-center justify-center rounded-full bg-rose-500 text-slate-100 shadow-neon-rose transform transition-transform duration-300";
+        pumpBtn.className = "relative inline-flex h-14 w-28 items-center rounded-full bg-slate-950 border border-rose-900/50 p-1 transition-all duration-300";
+        indicator.textContent = "SHUT DOWN";
+        indicator.className = "text-[9px] font-mono font-bold bg-rose-500/15 text-rose-400 border border-rose-500/30 px-2 py-0.5 rounded uppercase";
+        actionText.textContent = "SLIDE TO ENABLE PUMP";
+        pumpIcon.classList.remove('animate-spin');
+      }
+
+      // Radar leak processing
+      const ring1 = document.getElementById('statusRing1');
+      const leakBanner = document.getElementById('leakBanner');
+      const statusText = document.getElementById('statusPctText');
+      const statusIcon = document.getElementById('statusIcon');
+      const leakTimestamp = document.getElementById('lblLeakTimestamp');
+      const leakCard = document.getElementById('leakCard');
+      const lossDot = document.getElementById('lossDot');
+
+      leakTimestamp.textContent = systemState.leak_timestamp;
+
+      if (systemState.leak_status) {
+        ring1.className = "absolute inset-0 rounded-full pulse-glow-red transition-all duration-500";
+        statusText.textContent = "LEAK DETECTED";
+        statusText.className = "text-[10px] font-extrabold text-rose-500 font-mono uppercase tracking-widest mt-1.5";
+        statusIcon.className = "w-12 h-12 text-rose-500 drop-shadow-[0_0_10px_rgba(244,63,94,0.4)] transition-colors duration-500";
+        statusIcon.innerHTML = `<path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path>`;
+        
+        leakBanner.className = "bg-rose-500/15 text-rose-400 border border-rose-500/20 px-4 py-1.5 rounded-xl text-xs font-bold flex items-center justify-center gap-2 animate-bounce";
+        leakBanner.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-rose-400 animate-ping"></span> LEAK DETECTED IN PIPELINE`;
+        
+        leakCard.className = "bg-rose-950/20 border border-rose-500/30 rounded-xl p-4 flex flex-col justify-between transition-all shadow-neon-rose";
+        lossDot.className = "w-1.5 h-1.5 rounded-full bg-rose-500 animate-ping";
+      } else {
+        ring1.className = "absolute inset-0 rounded-full pulse-glow-green transition-all duration-500";
+        statusText.textContent = "NOMINAL";
+        statusText.className = "text-[10px] font-extrabold text-emerald-400 font-mono uppercase tracking-widest mt-1.5";
+        statusIcon.className = "w-12 h-12 text-emerald-400 drop-shadow-[0_0_10px_rgba(52,211,153,0.3)] transition-colors duration-500";
+        statusIcon.innerHTML = `<path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"></path>`;
+        
+        leakBanner.className = "bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 px-4 py-1.5 rounded-xl text-xs font-bold flex items-center justify-center gap-2";
+        leakBanner.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping"></span> SYSTEM BALANCED`;
+        
+        leakCard.className = "bg-slate-900/40 border border-slate-800/80 rounded-xl p-4 flex flex-col justify-between hover:border-slate-700 transition-all";
+        lossDot.className = "w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse";
+      }
+    }
+
+
+    // ==========================================
+    // 7. CHART.JS GRAPH CONTROLLERS
+    // ==========================================
+    let analyticsChart;
+    function initChart() {
+      const ctx = document.getElementById('analyticsChart').getContext('2d');
+      analyticsChart = new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels: [],
+          datasets: [
+            {
+              label: 'Flow 1',
+              data: [],
+              borderColor: '#22d3ee', // Cyan
+              backgroundColor: 'rgba(34, 211, 238, 0.05)',
+              borderWidth: 2,
+              tension: 0.35,
+              fill: true,
+              pointRadius: 2,
+              pointBackgroundColor: '#22d3ee'
+            },
+            {
+              label: 'Flow 2',
+              data: [],
+              borderColor: '#a855f7', // Purple
+              backgroundColor: 'rgba(168, 85, 247, 0.02)',
+              borderWidth: 2,
+              tension: 0.35,
+              fill: true,
+              pointRadius: 2,
+              pointBackgroundColor: '#a855f7'
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            x: {
+              grid: { color: 'rgba(30, 41, 59, 0.3)' },
+              ticks: { color: '#64748b', font: { family: 'JetBrains Mono', size: 9 } }
+            },
+            y: {
+              suggestedMin: 0,
+              suggestedMax: 80,
+              grid: { color: 'rgba(30, 41, 59, 0.3)' },
+              ticks: { color: '#64748b', font: { family: 'JetBrains Mono', size: 9 } }
+            }
+          }
+        }
+      });
+    }
+
+    function appendChartData(timeStr, val1, val2) {
+      if (!analyticsChart) return;
+
+      analyticsChart.data.labels.push(timeStr);
+      analyticsChart.data.datasets[0].data.push(val1);
+      analyticsChart.data.datasets[1].data.push(val2);
+
+      if (analyticsChart.data.labels.length > 15) {
+        analyticsChart.data.labels.shift();
+        analyticsChart.data.datasets[0].data.shift();
+        analyticsChart.data.datasets[1].data.shift();
+      }
+      analyticsChart.update();
+    }
+
+
+    // ==========================================
+    // 8. TICKING IMPACT STATS (BOOTH ATTRACTION)
+    // ==========================================
+    let waterWastedCount = 0;
+    let waterCostSaved = 0;
+    const lossPerSecond = 570776.3; // Pakistan water loss rate (L/sec)
+    const costPerSecond = 11415.5;  // Health / infrastructure loss (PKR/sec)
+
+    function startImpactTickers() {
+      setInterval(() => {
+        waterWastedCount += (lossPerSecond / 10);
+        waterCostSaved += (costPerSecond / 10);
+        
+        document.getElementById('pkrWastage').textContent = Math.round(waterWastedCount).toLocaleString();
+        document.getElementById('pkrCost').textContent = Math.round(waterCostSaved).toLocaleString();
+      }, 100);
+    }
+
+
+    // ==========================================
+    // 9. SYSTEM RUN LAUNCHPAD
+    // ==========================================
+    window.onload = function() {
+      init3DHook();
+      initChart();
+      connectFirebase();
+      startImpactTickers();
+    };
+  </script>
+</body>
+</html>
